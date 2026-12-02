@@ -1,0 +1,120 @@
+schema: '2.0'
+stages:
+  split:
+    cmd: python3 scripts/split_data.py
+    deps:
+    - path: ../tables/flats_clean.csv
+      hash: md5
+      md5: efef2481c47ab6e23c5ef43efd198f66
+      size: 17726484
+    - path: scripts/split_data.py
+      hash: md5
+      md5: cf1d021febc69d4adbbc6b69bd96022f
+      size: 1768
+    params:
+      params.yaml:
+        split:
+          test_size: 0.2
+          random_state: 42
+          group_column: building_id
+    outs:
+    - path: data/test.csv
+      hash: md5
+      md5: 283dd3cd34903ee30643c4e31c89f872
+      size: 3588250
+    - path: data/train.csv
+      hash: md5
+      md5: 86ff1ec29f179d4d0180ee71b7eba46f
+      size: 14138429
+  preprocess:
+    cmd: python3 scripts/preprocess.py
+    deps:
+    - path: data/test.csv
+      hash: md5
+      md5: 283dd3cd34903ee30643c4e31c89f872
+      size: 3588250
+    - path: data/train.csv
+      hash: md5
+      md5: 86ff1ec29f179d4d0180ee71b7eba46f
+      size: 14138429
+    - path: scripts/preprocess.py
+      hash: md5
+      md5: ac5d5b9cfcc5545766756ffd2a7ed0e2
+      size: 1520
+    params:
+      params.yaml:
+        preprocessing:
+          target: price
+          drop_columns:
+          - flat_id
+          - building_id
+          - studio
+          categorical_features:
+          - building_type_int
+          boolean_features:
+          - is_apartment
+          - has_elevator
+    outs:
+    - path: data/test_processed.csv
+      hash: md5
+      md5: 4d738861d2b449a4a765a05a2b10e764
+      size: 2920620
+    - path: data/train_processed.csv
+      hash: md5
+      md5: a938db480f9f0ed8d7f95b0594118a5b
+      size: 11514693
+  train:
+    cmd: python3 scripts/train.py
+    deps:
+    - path: data/train_processed.csv
+      hash: md5
+      md5: a938db480f9f0ed8d7f95b0594118a5b
+      size: 11514693
+    - path: scripts/train.py
+      hash: md5
+      md5: 3f33dcb8dea845e69c38307e9c99983e
+      size: 1450
+    params:
+      params.yaml:
+        model:
+          iterations: 500
+          learning_rate: 0.1
+          depth: 6
+          loss_function: RMSE
+          random_seed: 42
+          verbose: 100
+          thread_count: 4
+          allow_writing_files: false
+        preprocessing.categorical_features:
+        - building_type_int
+        preprocessing.target: price
+    outs:
+    - path: models/catboost_model.cbm
+      hash: md5
+      md5: 089df6ae6aac420ca5497e58c884c0ae
+      size: 562504
+  evaluate:
+    cmd: python3 scripts/evaluate.py
+    deps:
+    - path: data/test_processed.csv
+      hash: md5
+      md5: 4d738861d2b449a4a765a05a2b10e764
+      size: 2920620
+    - path: models/catboost_model.cbm
+      hash: md5
+      md5: 089df6ae6aac420ca5497e58c884c0ae
+      size: 562504
+    - path: scripts/evaluate.py
+      hash: md5
+      md5: 6ff0238d8b004bee6ee34aacdb8b77b6
+      size: 2158
+    params:
+      params.yaml:
+        preprocessing.categorical_features:
+        - building_type_int
+        preprocessing.target: price
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 0cc4103252c3d0a8e25c47ab4fc29a05
+      size: 126

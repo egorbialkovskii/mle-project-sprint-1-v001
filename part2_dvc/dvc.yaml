@@ -1,0 +1,48 @@
+stages:
+  split:
+    cmd: python3 scripts/split_data.py
+    deps:
+      - scripts/split_data.py
+      - ../tables/flats_clean.csv
+    params:
+      - split
+    outs:
+      - data/train.csv
+      - data/test.csv
+
+  preprocess:
+    cmd: python3 scripts/preprocess.py
+    deps:
+      - scripts/preprocess.py
+      - data/train.csv
+      - data/test.csv
+    params:
+      - preprocessing
+    outs:
+      - data/train_processed.csv
+      - data/test_processed.csv
+
+  train:
+    cmd: python3 scripts/train.py
+    deps:
+      - scripts/train.py
+      - data/train_processed.csv
+    params:
+      - model
+      - preprocessing.target
+      - preprocessing.categorical_features
+    outs:
+      - models/catboost_model.cbm
+
+  evaluate:
+    cmd: python3 scripts/evaluate.py
+    deps:
+      - scripts/evaluate.py
+      - data/test_processed.csv
+      - models/catboost_model.cbm
+    params:
+      - preprocessing.target
+      - preprocessing.categorical_features
+    metrics:
+      - metrics.json:
+          cache: false

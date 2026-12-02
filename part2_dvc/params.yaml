@@ -1,0 +1,29 @@
+split:
+  test_size: 0.2
+  random_state: 42
+  group_column: building_id
+
+preprocessing:
+  target: price
+
+  drop_columns:
+    - flat_id
+    - building_id
+    - studio
+
+  categorical_features:
+    - building_type_int
+
+  boolean_features:
+    - is_apartment
+    - has_elevator
+
+model:
+  iterations: 500
+  learning_rate: 0.1
+  depth: 6
+  loss_function: RMSE
+  random_seed: 42
+  verbose: 100
+  thread_count: 4
+  allow_writing_files: false
